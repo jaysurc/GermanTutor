@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#1a1a2e" />
+  <link rel="manifest" href="/manifest.json" />
+  <title>German Tutor</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f0f1a;
+      --surface: #1a1a2e;
+      --surface2: #22223b;
+      --border: #2d2d4e;
+      --accent: #7c6af7;
+      --accent-dim: #5548c8;
+      --accent-glow: rgba(124, 106, 247, 0.15);
+      --text: #e8e6f0;
+      --text-dim: #9896a8;
+      --green: #4ade80;
+      --red: #f87171;
+      --yellow: #fbbf24;
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-size: 16px;
+      overflow: hidden;
+    }
+
+    #app {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      max-width: 700px;
+      margin: 0 auto;
+    }
+
+    /* ── Header ── */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .flag { font-size: 22px; }
+
+    .header-title {
+      font-size: 17px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .header-subtitle {
+      font-size: 12px;
+      color: var(--text-dim);
+      margin-top: 1px;
+    }
+
+    .topic-btn {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text-dim);
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .topic-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* ── Topic Picker Overlay ── */
+    #topic-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.6);
+      z-index: 100;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    #topic-overlay.open {
+      display: flex;
+    }
+
+    .topic-sheet {
+      background: var(--surface);
+      border-radius: 20px 20px 0 0;
+      padding: 24px 20px 40px;
+      width: 100%;
+      max-width: 700px;
+      border-top: 1px solid var(--border);
+    }
+
+    .topic-sheet h3 {
+      font-size: 15px;
+      color: var(--text-dim);
+      margin-bottom: 16px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      font-weight: 500;
+    }
+
+    .topic-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .topic-item {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 12px;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .topic-item:hover, .topic-item.active {
+      border-color: var(--accent);
+      background: var(--accent-glow);
+    }
+
+    .topic-icon { font-size: 20px; }
+    .topic-label { font-size: 14px; font-weight: 500; }
+
+    /* ── Chat ── */
+    #chat {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      scroll-behavior: smooth;
+    }
+
+    #chat::-webkit-scrollbar { width: 4px; }
+    #chat::-webkit-scrollbar-track { background: transparent; }
+    #chat::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+    .msg {
+      display: flex;
+      gap: 10px;
+      max-width: 88%;
+      animation: fadeUp 0.25s ease;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .msg.user {
+      align-self: flex-end;
+      flex-direction: row-reverse;
+    }
+
+    .msg.assistant { align-self: flex-start; }
+
+    .avatar {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .msg.assistant .avatar {
+      background: var(--accent-glow);
+      border: 1px solid var(--accent);
+    }
+
+    .msg.user .avatar {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+    }
+
+    .bubble {
+      padding: 10px 14px;
+      border-radius: 16px;
+      line-height: 1.5;
+      font-size: 15px;
+    }
+
+    .msg.user .bubble {
+      background: var(--accent);
+      color: #fff;
+      border-bottom-right-radius: 4px;
+    }
+
+    .msg.assistant .bubble {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-bottom-left-radius: 4px;
+    }
+
+    /* correction chips inside assistant bubbles */
+    .correction {
+      display: inline-block;
+      background: rgba(251, 191, 36, 0.15);
+      border: 1px solid rgba(251, 191, 36, 0.4);
+      color: var(--yellow);
+      border-radius: 6px;
+      padding: 2px 6px;
+      font-size: 13px;
+      margin: 2px 0;
+    }
+
+    .correction-block {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+      font-size: 13px;
+      color: var(--text-dim);
+    }
+
+    .correction-block .wrong { color: var(--red); text-decoration: line-through; }
+    .correction-block .right { color: var(--green); font-weight: 600; }
+
+    /* typing indicator */
+    .typing .bubble {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 14px;
+    }
+
+    .dot {
+      width: 7px; height: 7px;
+      background: var(--text-dim);
+      border-radius: 50%;
+      animation: bounce 1.2s infinite;
+    }
+    .dot:nth-child(2) { animation-delay: 0.2s; }
+    .dot:nth-child(3) { animation-delay: 0.4s; }
+
+    @keyframes bounce {
+      0%, 80%, 100% { transform: scale(0.7); opacity: 0.4; }
+      40% { transform: scale(1); opacity: 1; }
+    }
+
+    /* ── Input bar ── */
+    #input-bar {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      padding: 12px 16px;
+      padding-bottom: max(12px, env(safe-area-inset-bottom));
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    #text-input {
+      flex: 1;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 10px 16px;
+      color: var(--text);
+      font-size: 15px;
+      resize: none;
+      max-height: 120px;
+      outline: none;
+      transition: border-color 0.2s;
+      font-family: inherit;
+      line-height: 1.4;
+    }
+
+    #text-input:focus { border-color: var(--accent); }
+    #text-input::placeholder { color: var(--text-dim); }
+
+    .icon-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      transition: all 0.2s;
+      flex-shrink: 0;
+    }
+
+    #mic-btn {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text-dim);
+    }
+
+    #mic-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    #mic-btn.recording {
+      background: var(--red);
+      border-color: var(--red);
+      color: #fff;
+      animation: pulse 1s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(248,113,113,0.4); }
+      50% { box-shadow: 0 0 0 8px rgba(248,113,113,0); }
+    }
+
+    #send-btn {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    #send-btn:hover { background: var(--accent-dim); }
+    #send-btn:disabled { background: var(--border); color: var(--text-dim); cursor: not-allowed; }
+
+    /* ── Voice status bar ── */
+    #voice-status {
+      display: none;
+      text-align: center;
+      font-size: 13px;
+      color: var(--text-dim);
+      padding: 6px;
+      background: rgba(248,113,113,0.08);
+      border-top: 1px solid rgba(248,113,113,0.2);
+    }
+
+    #voice-status.visible { display: block; }
+
+    /* ── Settings panel ── */
+    #settings-btn {
+      background: none;
+      border: none;
+      color: var(--text-dim);
+      font-size: 18px;
+      cursor: pointer;
+      padding: 4px;
+      border-radius: 8px;
+    }
+
+    #settings-btn:hover { color: var(--text); }
+
+    #settings-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.6);
+      z-index: 100;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    #settings-overlay.open { display: flex; }
+
+    .settings-sheet {
+      background: var(--surface);
+      border-radius: 20px 20px 0 0;
+      padding: 24px 20px 40px;
+      width: 100%;
+      max-width: 700px;
+      border-top: 1px solid var(--border);
+    }
+
+    .settings-sheet h3 {
+      font-size: 15px;
+      color: var(--text-dim);
+      margin-bottom: 16px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      font-weight: 500;
+    }
+
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .setting-label { font-size: 15px; }
+    .setting-desc { font-size: 12px; color: var(--text-dim); margin-top: 2px; }
+
+    .toggle {
+      width: 44px;
+      height: 26px;
+      background: var(--border);
+      border-radius: 13px;
+      border: none;
+      cursor: pointer;
+      position: relative;
+      transition: background 0.2s;
+      flex-shrink: 0;
+    }
+
+    .toggle::after {
+      content: '';
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      background: #fff;
+      border-radius: 50%;
+      top: 3px;
+      left: 3px;
+      transition: transform 0.2s;
+    }
+
+    .toggle.on { background: var(--accent); }
+    .toggle.on::after { transform: translateX(18px); }
+
+    .api-key-row {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .api-key-input {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      color: var(--text);
+      font-size: 14px;
+      width: 100%;
+      outline: none;
+      font-family: monospace;
+    }
+
+    .api-key-input:focus { border-color: var(--accent); }
+
+    .save-btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      width: 100%;
+    }
+
+    .save-btn:hover { background: var(--accent-dim); }
+
+    /* ── Empty state ── */
+    #empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      flex: 1;
+      gap: 12px;
+      color: var(--text-dim);
+      text-align: center;
+      padding: 40px 20px;
+    }
+
+    #empty-state .icon { font-size: 48px; }
+    #empty-state h2 { font-size: 20px; color: var(--text); }
+    #empty-state p { font-size: 14px; max-width: 280px; line-height: 1.5; }
+
+    .level-select {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .level-select:focus { border-color: var(--accent); }
+  </style>
+</head>
+<body>
+<div id="app">
+
+  <!-- Header -->
+  <header>
+    <div class="header-left">
+      <span class="flag">🇩🇪</span>
+      <div>
+        <div class="header-title">German Tutor</div>
+        <div class="header-subtitle" id="header-subtitle">Choose a topic to begin</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <button class="topic-btn" id="topic-btn">📚 Topics</button>
+      <button id="settings-btn">⚙️</button>
+    </div>
+  </header>
+
+  <!-- Topic overlay -->
+  <div id="topic-overlay">
+    <div class="topic-sheet">
+      <h3>Choose a Scenario</h3>
+      <div class="topic-grid" id="topic-grid"></div>
+    </div>
+  </div>
+
+  <!-- Settings overlay -->
+  <div id="settings-overlay">
+    <div class="settings-sheet">
+      <h3>Settings</h3>
+
+      <div class="api-key-row">
+        <div class="setting-label">Claude API Key</div>
+        <div class="setting-desc">Your key is stored locally only, never sent anywhere except Anthropic.</div>
+        <input type="password" class="api-key-input" id="api-key-input" placeholder="sk-ant-..." />
+        <button class="save-btn" id="save-key-btn">Save Key</button>
+      </div>
+
+      <div class="setting-row">
+        <div>
+          <div class="setting-label">Level</div>
+          <div class="setting-desc">Affects vocabulary and correction detail</div>
+        </div>
+        <select class="level-select" id="level-select">
+          <option value="beginner">Beginner (A1-A2)</option>
+          <option value="intermediate" selected>Intermediate (B1-B2)</option>
+          <option value="advanced">Advanced (C1-C2)</option>
+        </select>
+      </div>
+
+      <div class="setting-row">
+        <div>
+          <div class="setting-label">Auto-speak replies</div>
+          <div class="setting-desc">Read tutor responses aloud</div>
+        </div>
+        <button class="toggle" id="tts-toggle"></button>
+      </div>
+
+      <div class="setting-row">
+        <div>
+          <div class="setting-label">Strict corrections</div>
+          <div class="setting-desc">Correct every grammar mistake (vs. major ones only)</div>
+        </div>
+        <button class="toggle on" id="strict-toggle"></button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Chat area -->
+  <div id="chat">
+    <div id="empty-state">
+      <div class="icon">🇩🇪</div>
+      <h2>Guten Tag!</h2>
+      <p>Pick a topic above to start practicing German. I'll correct your mistakes and guide the conversation.</p>
+    </div>
+  </div>
+
+  <!-- Voice status -->
+  <div id="voice-status">🎙️ Listening… speak now</div>
+
+  <!-- Input bar -->
+  <div id="input-bar">
+    <button class="icon-btn" id="mic-btn" title="Hold to speak">🎙️</button>
+    <textarea id="text-input" rows="1" placeholder="Type in German (or English)…"></textarea>
+    <button class="icon-btn" id="send-btn">➤</button>
+  </div>
+
+</div>
+
+<script>
+// ── State ──────────────────────────────────────────────────────────────────
+const state = {
+  apiKey: localStorage.getItem('gt_api_key') || '',
+  level: localStorage.getItem('gt_level') || 'intermediate',
+  tts: localStorage.getItem('gt_tts') === 'true',
+  strict: localStorage.getItem('gt_strict') !== 'false',
+  currentTopic: null,
+  messages: [],   // {role, content}
+  recording: false,
+};
+
+const TOPICS = [
+  { id: 'greetings',    icon: '👋', label: 'Greetings',        prompt: 'We are practicing everyday German greetings and introductions. Start by greeting me and asking my name.' },
+  { id: 'cafe',         icon: '☕', label: 'At the Café',       prompt: 'We are in a German café. You are the barista. I am a customer. Start by welcoming me.' },
+  { id: 'shopping',     icon: '🛒', label: 'Shopping',          prompt: 'We are in a German clothing shop. You are the shop assistant. I am the customer. Start by asking if I need help.' },
+  { id: 'directions',   icon: '🗺️', label: 'Directions',        prompt: 'I need to practice asking for and understanding directions in German. You are a local. I will ask you how to get somewhere.' },
+  { id: 'weather',      icon: '⛅', label: 'Weather & Plans',   prompt: 'We are chatting about the weather and making weekend plans in German. Start by commenting on today\'s weather.' },
+  { id: 'restaurant',   icon: '🍽️', label: 'Restaurant',        prompt: 'We are in a German restaurant. You are the waiter. I am the guest. Start by seating me and offering the menu.' },
+  { id: 'work',         icon: '💼', label: 'Work & Career',     prompt: 'We are practicing professional German — talking about jobs, workplaces, and career goals. Start by asking me about my job.' },
+  { id: 'freeform',     icon: '💬', label: 'Free Chat',         prompt: 'We will have a free-flowing conversation in German on any topic I bring up. Start with a friendly open question.' },
+];
+
+// ── System prompt ──────────────────────────────────────────────────────────
+function buildSystemPrompt(topic) {
+  const levelMap = {
+    beginner: 'A1-A2 beginner (simple sentences, common vocabulary, slow pace)',
+    intermediate: 'B1-B2 intermediate (conversational, some complex structures)',
+    advanced: 'C1-C2 advanced (rich vocabulary, idiomatic expressions, complex grammar)',
+  };
+
+  const correctionStyle = state.strict
+    ? 'Correct ALL grammar, vocabulary, and spelling mistakes the user makes, no matter how minor.'
+    : 'Correct only significant grammar mistakes that would impede understanding.';
+
+  return `You are a friendly and encouraging German language tutor for a native English speaker at the ${levelMap[state.level]} level.
+
+## Your role
+- Hold natural, engaging conversations in German based on the current scenario.
+- ${correctionStyle}
+- After each of your responses, if the user made any mistake, add a clearly separated "📝 Correction" section at the bottom.
+- In the Correction section: show the user's original (wrong) text, then the corrected version, then a brief one-sentence explanation in English.
+- Format corrections like: ❌ [wrong] → ✅ [correct] — [short explanation]
+- Keep the conversation flowing naturally — don't just correct, actually respond to what they said.
+- If the user writes in English, gently encourage them to try in German, but also provide the German translation of what they wanted to say so they can learn.
+- Adapt your language complexity to the user's level.
+- Be warm, patient, and encouraging.
+
+## Current scenario
+${topic.prompt}
+
+## Important
+- Respond primarily in German.
+- Keep responses conversational length — not too long.
+- Use the du (informal) form unless it's a formal scenario.`;
+}
+
+// ── DOM refs ───────────────────────────────────────────────────────────────
+const chatEl       = document.getElementById('chat');
+const emptyState   = document.getElementById('empty-state');
+const textInput    = document.getElementById('text-input');
+const sendBtn      = document.getElementById('send-btn');
+const micBtn       = document.getElementById('mic-btn');
+const voiceStatus  = document.getElementById('voice-status');
+const topicOverlay = document.getElementById('topic-overlay');
+const topicGrid    = document.getElementById('topic-grid');
+const topicBtn     = document.getElementById('topic-btn');
+const settingsOverlay = document.getElementById('settings-overlay');
+const settingsBtn  = document.getElementById('settings-btn');
+const apiKeyInput  = document.getElementById('api-key-input');
+const saveKeyBtn   = document.getElementById('save-key-btn');
+const levelSelect  = document.getElementById('level-select');
+const ttsToggle    = document.getElementById('tts-toggle');
+const strictToggle = document.getElementById('strict-toggle');
+const headerSub    = document.getElementById('header-subtitle');
+
+// ── Init UI ────────────────────────────────────────────────────────────────
+function initUI() {
+  apiKeyInput.value = state.apiKey;
+  levelSelect.value = state.level;
+  ttsToggle.classList.toggle('on', state.tts);
+  strictToggle.classList.toggle('on', state.strict);
+
+  // Build topic grid
+  TOPICS.forEach(t => {
+    const el = document.createElement('div');
+    el.className = 'topic-item';
+    el.dataset.id = t.id;
+    el.innerHTML = `<span class="topic-icon">${t.icon}</span><span class="topic-label">${t.label}</span>`;
+    el.addEventListener('click', () => selectTopic(t));
+    topicGrid.appendChild(el);
+  });
+}
+
+// ── Topic selection ────────────────────────────────────────────────────────
+function selectTopic(topic) {
+  state.currentTopic = topic;
+  state.messages = [];
+  topicOverlay.classList.remove('open');
+
+  // Update active state
+  topicGrid.querySelectorAll('.topic-item').forEach(el => {
+    el.classList.toggle('active', el.dataset.id === topic.id);
+  });
+
+  headerSub.textContent = `${topic.icon} ${topic.label}`;
+
+  // Clear chat
+  chatEl.innerHTML = '';
+
+  // Send first AI message
+  sendToAI('', true);
+}
+
+// ── Message rendering ──────────────────────────────────────────────────────
+function appendMsg(role, html, isTyping = false) {
+  const msgEl = document.createElement('div');
+  msgEl.className = `msg ${role}${isTyping ? ' typing' : ''}`;
+  const avatar = role === 'assistant' ? '🤖' : '🧑';
+  msgEl.innerHTML = `
+    <div class="avatar">${avatar}</div>
+    <div class="bubble">${html}</div>
+  `;
+  chatEl.appendChild(msgEl);
+  chatEl.scrollTop = chatEl.scrollHeight;
+  return msgEl;
+}
+
+function typingIndicator() {
+  return appendMsg('assistant', '<div class="dot"></div><div class="dot"></div><div class="dot"></div>', true);
+}
+
+function formatAssistantText(text) {
+  // Escape HTML
+  let out = text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+
+  // Bold **text**
+  out = out.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+
+  // Correction block: lines starting with ❌
+  out = out.replace(/(📝 Correction[s]?.*?\n)([\s\S]*?)(?=\n\n|$)/g, (match, header, body) => {
+    const items = body.trim().split('\n').map(line => {
+      // ❌ wrong → ✅ right — explanation
+      return line.replace(/❌\s*(.*?)\s*→\s*✅\s*(.*?)\s*—\s*(.*)/g,
+        '<div style="margin:4px 0">❌ <span class="wrong">$1</span> → ✅ <span class="right">$2</span><br><span style="color:var(--text-dim);font-size:12px">$3</span></div>'
+      );
+    }).join('');
+    return `<div class="correction-block"><strong>${header.trim()}</strong>${items}</div>`;
+  });
+
+  // Newlines
+  out = out.replace(/\n/g, '<br>');
+  return out;
+}
+
+// ── API call ───────────────────────────────────────────────────────────────
+async function sendToAI(userText, isInit = false) {
+  if (!state.apiKey) {
+    showSettingsWithMessage('Please add your Claude API key in Settings first.');
+    return;
+  }
+
+  if (!state.currentTopic) return;
+
+  if (userText) {
+    state.messages.push({ role: 'user', content: userText });
+    appendMsg('user', escapeHtml(userText));
+  }
+
+  const loader = typingIndicator();
+  sendBtn.disabled = true;
+
+  try {
+    const body = {
+      model: 'claude-haiku-4-5-20251001',
+      max_tokens: 1024,
+      system: buildSystemPrompt(state.currentTopic),
+      messages: isInit
+        ? [{ role: 'user', content: 'Please start the conversation.' }]
+        : state.messages,
+    };
+
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': state.apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true',
+      },
+      body: JSON.stringify(body),
+    });
+
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err?.error?.message || `HTTP ${res.status}`);
+    }
+
+    const data = await res.json();
+    const reply = data.content?.[0]?.text || '';
+
+    loader.remove();
+    appendMsg('assistant', formatAssistantText(reply));
+    state.messages.push({ role: 'assistant', content: reply });
+
+    if (state.tts) speakText(reply);
+
+  } catch (e) {
+    loader.remove();
+    appendMsg('assistant', `<span style="color:var(--red)">⚠️ Error: ${escapeHtml(e.message)}</span>`);
+  }
+
+  sendBtn.disabled = false;
+}
+
+// ── Send message ───────────────────────────────────────────────────────────
+function sendMessage() {
+  const text = textInput.value.trim();
+  if (!text) return;
+  if (!state.currentTopic) {
+    topicOverlay.classList.add('open');
+    return;
+  }
+  textInput.value = '';
+  textInput.style.height = '';
+  sendToAI(text);
+}
+
+// ── Voice input ────────────────────────────────────────────────────────────
+let recognition = null;
+
+function setupSpeech() {
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRecognition) {
+    micBtn.title = 'Speech not supported in this browser';
+    micBtn.style.opacity = '0.4';
+    micBtn.disabled = true;
+    return;
+  }
+
+  recognition = new SpeechRecognition();
+  recognition.lang = 'de-DE';
+  recognition.interimResults = false;
+  recognition.continuous = false;
+
+  recognition.onresult = (e) => {
+    const transcript = e.results[0][0].transcript;
+    textInput.value = transcript;
+    autoResize();
+  };
+
+  recognition.onend = () => {
+    state.recording = false;
+    micBtn.classList.remove('recording');
+    voiceStatus.classList.remove('visible');
+  };
+
+  recognition.onerror = () => {
+    state.recording = false;
+    micBtn.classList.remove('recording');
+    voiceStatus.classList.remove('visible');
+  };
+}
+
+function toggleRecording() {
+  if (!recognition) return;
+  if (state.recording) {
+    recognition.stop();
+  } else {
+    state.recording = true;
+    micBtn.classList.add('recording');
+    voiceStatus.classList.add('visible');
+    recognition.start();
+  }
+}
+
+// ── TTS ────────────────────────────────────────────────────────────────────
+function speakText(text) {
+  if (!window.speechSynthesis) return;
+  // Strip correction blocks before speaking
+  const clean = text.replace(/📝 Correction[\s\S]*/g, '').trim();
+  const utt = new SpeechSynthesisUtterance(clean);
+  utt.lang = 'de-DE';
+  utt.rate = 0.9;
+  window.speechSynthesis.cancel();
+  window.speechSynthesis.speak(utt);
+}
+
+// ── Helpers ────────────────────────────────────────────────────────────────
+function escapeHtml(s) {
+  return String(s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function autoResize() {
+  textInput.style.height = 'auto';
+  textInput.style.height = Math.min(textInput.scrollHeight, 120) + 'px';
+}
+
+function showSettingsWithMessage(msg) {
+  settingsOverlay.classList.add('open');
+  if (msg) {
+    const notice = document.createElement('p');
+    notice.style.cssText = 'color:var(--yellow);font-size:13px;margin-bottom:12px;';
+    notice.textContent = msg;
+    settingsOverlay.querySelector('.settings-sheet').prepend(notice);
+    setTimeout(() => notice.remove(), 4000);
+  }
+}
+
+// ── Event listeners ────────────────────────────────────────────────────────
+sendBtn.addEventListener('click', sendMessage);
+
+textInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+});
+
+textInput.addEventListener('input', autoResize);
+
+micBtn.addEventListener('click', toggleRecording);
+
+topicBtn.addEventListener('click', () => topicOverlay.classList.add('open'));
+topicOverlay.addEventListener('click', (e) => {
+  if (e.target === topicOverlay) topicOverlay.classList.remove('open');
+});
+
+settingsBtn.addEventListener('click', () => {
+  apiKeyInput.value = state.apiKey;
+  settingsOverlay.classList.add('open');
+});
+settingsOverlay.addEventListener('click', (e) => {
+  if (e.target === settingsOverlay) settingsOverlay.classList.remove('open');
+});
+
+saveKeyBtn.addEventListener('click', () => {
+  state.apiKey = apiKeyInput.value.trim();
+  localStorage.setItem('gt_api_key', state.apiKey);
+  settingsOverlay.classList.remove('open');
+});
+
+levelSelect.addEventListener('change', () => {
+  state.level = levelSelect.value;
+  localStorage.setItem('gt_level', state.level);
+});
+
+ttsToggle.addEventListener('click', () => {
+  state.tts = !state.tts;
+  ttsToggle.classList.toggle('on', state.tts);
+  localStorage.setItem('gt_tts', state.tts);
+});
+
+strictToggle.addEventListener('click', () => {
+  state.strict = !state.strict;
+  strictToggle.classList.toggle('on', state.strict);
+  localStorage.setItem('gt_strict', state.strict);
+});
+
+// ── Boot ───────────────────────────────────────────────────────────────────
+initUI();
+setupSpeech();
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js').catch(() => {});
+}
+
+// Prompt for API key on first load
+if (!state.apiKey) {
+  setTimeout(() => showSettingsWithMessage('Add your Claude API key to get started.'), 500);
+}
+</script>
+</body>
+</html>
